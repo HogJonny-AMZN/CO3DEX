@@ -182,7 +182,14 @@ When Copilot or anyone else leaves a review on a PR, and you assess it, **reply 
 
    List the comments with `gh api repos/:owner/:repo/pulls/<n>/comments`. Also answer any findings that live only in the review body or in issue-level comments.
 3. Each reply says what happened: addressed (cite the commit and what you verified), declined (say why), or deferred (say to what and why). Never leave a thread silent.
-4. Do not resolve threads unless asked. The reviewer or the owner resolves them.
+4. **Resolve each thread once it is assessed and handled:** the reply is posted, and the fix (addressed) or the deliberate alternative (mitigated) is pushed and verified on the branch. The finding is then closed, and an open thread would hide the ones still waiting. Leave a thread open when the reply declines or defers the finding, so the owner makes that call. Resolve with GraphQL; the thread id comes from `reviewThreads`:
+
+   ```bash
+   gh api graphql -f query='{repository(owner:"HogJonny-AMZN",name:"CO3DEX"){pullRequest(number:<n>){reviewThreads(first:100){nodes{id isResolved comments(first:1){nodes{databaseId}}}}}}}'
+   gh api graphql -f query='mutation{resolveReviewThread(input:{threadId:"<id>"}){thread{isResolved}}}'
+   ```
+
+   (Owner, 2026-12-06. Before that the rule was to leave every thread for the owner to resolve, so handled threads piled up unresolved.)
 
 ### Repository workflow (REQUIRED)
 

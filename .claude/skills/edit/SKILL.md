@@ -1,7 +1,7 @@
 ---
 name: edit
 description: Run a draft through CO3DEX's editorial pipeline (EDITORIAL_PIPELINE.md) — structure, facts, voice, rhythm, then optional reach and an adversarial pass — each layer a fresh subagent, every number from measure.py against the published corpus, evidence in a plan file, the author reads once at the end. Use when the user says "/edit", "edit this draft", "run the pipeline on", "editorial pass", or "score this against the corpus".
-argument-hint: "<draft.md> [--layers 1-9] [--reach] [--argument] [--sources <ledger-or-dir>]"
+argument-hint: "<draft.md> [--layers 1-9] [--reach] [--argument] [--local] [--sources <ledger-or-dir>]"
 user-invokable: true
 ---
 
@@ -22,6 +22,7 @@ Layer 1.
 /edit <draft.md> --layers 4-8       a subset, when the earlier layers are already done
 /edit <draft.md> --sources <path>   what Layer 3 checks against: a source ledger, a folder of files, or nothing
                                     (then URLs in the draft)
+/edit <draft.md> --local            layers 5 and 8 on a local model, checked by you (see "Local models")
 ```
 
 The draft may be anywhere under `.docs/` or `_drafts/`. The plan file is `<draft folder>/<draft stem>-EDIT-PLAN.md`,
@@ -40,6 +41,24 @@ created if absent, appended to otherwise. **Never a file under `_posts/`**: publ
 | 7 Adversarial (argument posts) | `references/layers/7-adversarial.md` | `opus` |
 | 8 Scorecard | `references/layers/8-scorecard.md` | `sonnet`, after `measure.py scorecard` and `draft` |
 | 9 Author review | `references/layers/9-author-review.md` | you write the handover; the author reads |
+
+## Local models (`--local`)
+
+`scripts/local.py` runs the narrow steps on this machine's Ollama, to save paid tokens. It is **on trial**: without
+`--local`, every layer runs on the model in the table above.
+
+```text
+python .claude/skills/edit/scripts/local.py rhythm <draft> --output <file>
+python .claude/skills/edit/scripts/local.py scorecard <draft> --baselines .claude/skills/edit/references/BASELINES.md --output <file>
+python .claude/skills/edit/scripts/local.py reader <draft> --output <file>      # the devblog's pass 4, a cold read
+```
+
+- Local output is a first draft. Read it before you use it: check that each quotation is in the draft and that each
+  number matches `measure.py`. `rhythm` checks its own words and refuses a result that changed one.
+- Exit code 1 means the step was not done (no room on the graphics card, no answer in time, an unreadable reply). Run
+  that layer on its usual model, and say so in the plan file.
+- Structure, voice, facts, reach and the adversarial pass are never run locally.
+- In the cost section, write `local` and the seconds in place of a token count.
 
 ## Layer 0 — the numbers
 
